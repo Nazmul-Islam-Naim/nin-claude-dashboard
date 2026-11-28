@@ -70,3 +70,16 @@ test('folder left with only memory/ is recovered when its path exists', () => {
 test('folder whose path no longer exists is not invented', () => {
   assert.equal(decodeProjectDir('-no-such-place-anywhere-xyz'), null);
 });
+
+test('agent worktree entries already in the registry are folded into the parent', () => {
+  const root = tmp('reg-root-'), dir = tmp('reg-data-'), file = path.join(dir, 'projects.json');
+  fs.writeFileSync(file, JSON.stringify({ projects: {
+    '/x/app': { lastActivity: iso(60), sessionList: [{ sessionId: 'a', title: '', lastActivity: iso(60) }] },
+    '/x/app/.claude/worktrees/agent-abc': { lastActivity: iso(10), sessionList: [{ sessionId: 'b', title: '', lastActivity: iso(10) }] },
+  }, dirs: {} }));
+  const r = rememberProjects(scanSessions({ root, now: NOW }), { file, root, now: NOW });
+  assert.deepEqual(r.projects.map((p) => p.path), ['/x/app']);
+  assert.equal(r.projects[0].sessions, 2);
+  assert.equal(r.projects[0].lastActivity, iso(10));
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')).projects), ['/x/app']);
+});

@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
+// Subagent worktrees (<project>/.claude/worktrees/agent-x) belong to their parent project.
 export const norm = (p) =>
-  p.replace(/\\/g, '/').replace(/\/+$/, '').replace(/^([A-Za-z]):/, (_, d) => d.toLowerCase() + ':');
+  p.replace(/\\/g, '/').replace(/\/+$/, '').replace(/^([A-Za-z]):/, (_, d) => d.toLowerCase() + ':')
+    .replace(/\/\.claude\/worktrees\/[^/]+(\/.*)?$/, '');
 
 function* walk(dir) {
   let ents;

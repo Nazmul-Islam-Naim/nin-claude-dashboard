@@ -31,11 +31,26 @@ export function decodeProjectDir(name) {
   return found ? norm(found) : null;
 }
 
+// Merge two session lists by sessionId; the second list wins.
+function mergeSessions(a, b) {
+  const byId = new Map(a.map((s) => [s.sessionId, s]));
+  for (const s of b) byId.set(s.sessionId, s);
+  return [...byId.values()];
+}
+
 function load(file) {
-  try {
-    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return { projects: d.projects && typeof d.projects === 'object' ? d.projects : {}, dirs: d.dirs && typeof d.dirs === 'object' ? d.dirs : {} };
-  } catch { return { projects: {}, dirs: {} }; }
+  let d;
+  try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return { projects: {}, dirs: {} }; }
+  const raw = d.projects && typeof d.projects === 'object' ? d.projects : {};
+  // Re-key with today's norm (e.g. entries saved for agent worktrees fold into their parent).
+  const projects = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const p = norm(k), cur = projects[p];
+    projects[p] = cur
+      ? { lastActivity: v.lastActivity > cur.lastActivity ? v.lastActivity : cur.lastActivity, sessionList: mergeSessions(cur.sessionList, v.sessionList || []) }
+      : { lastActivity: v.lastActivity, sessionList: v.sessionList || [] };
+  }
+  return { projects, dirs: d.dirs && typeof d.dirs === 'object' ? d.dirs : {} };
 }
 
 function save(file, data, before) {
@@ -51,13 +66,12 @@ function save(file, data, before) {
 const newest = (list, fallback = '') => list.reduce((a, s) => (s.lastActivity > a ? s.lastActivity : a), fallback);
 
 export function rememberProjects(scan, { file, root, now = Date.now() }) {
-  const reg = load(file), before = JSON.stringify(reg);
+  const reg = load(file);
+  let before = '';
+  try { before = fs.readFileSync(file, 'utf8'); } catch {}
 
   for (const p of scan.projects) {
-    const old = reg.projects[p.path]?.sessionList || [];
-    const byId = new Map(old.map((s) => [s.sessionId, s]));
-    for (const s of p.sessionList) byId.set(s.sessionId, s);
-    const sessionList = [...byId.values()];
+    const sessionList = mergeSessions(reg.projects[p.path]?.sessionList || [], p.sessionList);
     reg.projects[p.path] = { lastActivity: newest(sessionList, reg.projects[p.path]?.lastActivity), sessionList };
   }
 

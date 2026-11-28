@@ -79,3 +79,16 @@ test('sessionList entries and aiTitle', () => {
   assert.deepEqual(by.s1, { sessionId: 's1', title: 'Fix it', lastActivity: iso(20) });
   assert.deepEqual(by.s2, { sessionId: 's2', title: '', lastActivity: iso(10) });
 });
+
+test('agent worktree sessions fold into their parent project', () => {
+  const root = fixture({
+    'a/s1.jsonl': [line({ cwd: '/w/app', timestamp: iso(30), sessionId: '1' })],
+    'b/s2.jsonl': [line({ cwd: '/w/app/.claude/worktrees/agent-a6e96b8fad20e60ac', timestamp: iso(2), sessionId: '2' })],
+    'c/s3.jsonl': [line({ cwd: 'C:\\w\\app\\.claude\\worktrees\\agent-x\\sub', timestamp: iso(9), sessionId: '3' })],
+  });
+  const r = scanSessions({ root, now: NOW });
+  assert.deepEqual(r.projects.map((p) => p.path).sort(), ['/w/app', 'c:/w/app']);
+  const app = r.projects.find((p) => p.path === '/w/app');
+  assert.equal(app.sessions, 2);
+  assert.equal(app.lastActivity, iso(2));
+});
