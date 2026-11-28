@@ -30,3 +30,8 @@
 ## 0.3.2
 
 - Fix: FastAPI services now start with the project's own `.venv`/`venv` uvicorn instead of a global one.
+
+## 0.3.3
+
+- Projects stay listed after Claude Code deletes their old transcripts (30-day cleanup); projects already emptied are recovered from their folder name.
+- GitHub (or GitLab/Bitbucket) button on each project card and detail page, taken from the git remote.
