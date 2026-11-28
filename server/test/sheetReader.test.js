@@ -112,3 +112,54 @@ test('sheetUrl on ok and on 403 error, none on no-sheet', async () => {
   assert.equal(e.sheetUrl, 'https://docs.google.com/spreadsheets/d/s10/edit');
   assert.equal('sheetUrl' in (await readRequirements(project('x', null), opts())), false);
 });
+
+// Routes by URL: tab list, a named tab, or the first tab (no tab name in the range).
+function mockTabs(tabs) {
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('oauth2')) return Response.json({ access_token: 'tok', expires_in: 3600 });
+    urls.push(u);
+    if (u.includes('?fields=')) return Response.json({ sheets: tabs.map(([title]) => ({ properties: { title } })) });
+    const range = decodeURIComponent(u.split('/values/')[1]);
+    const m = /^'((?:[^']|'')+)'!/.exec(range);
+    const tab = m ? tabs.find(([t]) => t === m[1].replace(/''/g, "'")) : tabs[0];
+    return Response.json({ values: tab ? tab[1] : [] });
+  };
+  return urls;
+}
+
+test('first tab is notes: the Requirements tab is found and read', async () => {
+  const notes = [['Chakrify — background'], ['বিষয়', 'বিবরণ'], ['a', 'b']];
+  mockTabs([['Project Background', notes], ['Requirements', [HEADER, ['R-1', 'A', '', '', '', 'Built', '003'], ['R-2', 'B', '', '', '', 'Confirmed', '']]]]);
+  const r = await readRequirements(project('tabs1'), opts());
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(r.rows.map((x) => [x.id, x.status]), [['R-1', 'Built'], ['R-2', 'Confirmed']]);
+});
+
+test('any tab with id and status works; Requirements name is tried first', async () => {
+  const urls = mockTabs([['Notes', [['x']]], ['Backlog', [HEADER, ['B-1', 'b', '', '', '', 'Extracted', '']]], ['requirements', [HEADER, ['R-9', 'r', '', '', '', 'Built', '']]]]);
+  const r = await readRequirements(project('tabs2'), opts());
+  assert.deepEqual(r.rows.map((x) => x.id), ['R-9']);
+  assert.ok(!urls.some((u) => decodeURIComponent(u).includes("'Backlog'")), 'Backlog not needed');
+});
+
+test('no tab has id and status -> clear error', async () => {
+  mockTabs([['Notes', [['x', 'y']]], ['Other', [['a', 'b']]]]);
+  const r = await readRequirements(project('tabs3'), opts());
+  assert.equal(r.status, 'error');
+  assert.equal(r.error, 'no tab with id and status columns');
+});
+
+test("tab title with space and quote is quoted in the range", async () => {
+  const urls = mockTabs([['Notes', [['x']]], ["Bob's reqs", [HEADER, ['R-1', 'a', '', '', '', 'Built', '']]]]);
+  const r = await readRequirements(project('tabs4'), opts());
+  assert.equal(r.rows[0].id, 'R-1');
+  assert.ok(urls.some((u) => decodeURIComponent(u).includes("/values/'Bob''s reqs'!A:Z")));
+});
+
+test('first tab already has the header: a single Sheets request', async () => {
+  const urls = mockTabs([['Sheet1', [HEADER, ['R-1', 'a', '', '', '', 'Built', '']]], ['Requirements', [HEADER]]]);
+  await readRequirements(project('tabs5'), opts());
+  assert.equal(urls.length, 1);
+});

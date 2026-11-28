@@ -40,7 +40,7 @@ readRequirements(projectPath, { keyPath = process.env.GOOGLE_APPLICATION_CREDENT
 2. Parse the Sheet ID from the URL (`/spreadsheets/d/<id>`). The URL must start with `https://docs.google.com/spreadsheets/` and contain an ID; otherwise the result is `error` ("invalid Sheet URL") with no `sheetUrl`. A valid URL is trimmed and returned as `sheetUrl` in every later result, `ok` or `error`.
 3. If a cache entry for that ID is younger than `ttlMs`, return it.
 4. Get an access token (cached until 60 s before expiry): sign a JWT with the key's `client_email` and `private_key`, scope `https://www.googleapis.com/auth/spreadsheets.readonly`.
-5. `GET /v4/spreadsheets/{id}/values/A:G` on the first tab. Map each row to an object using the header row; blank rows are dropped.
+5. `GET /v4/spreadsheets/{id}/values/A:Z` on the first tab. If its header row has no `id` and `status` columns (e.g. the first tab is project notes), list the tabs (`?fields=sheets.properties.title`) and read `'<title>'!A:Z` of the other tabs, a tab named `Requirements` (any case) first, until one has both columns; none → error `no tab with id and status columns`. Map each row to an object using the header row; blank rows are dropped.
 6. Any failure (key missing, token error, HTTP 403/404/5xx, network) returns `{ status: 'error', rows: [], error: <short message> }`. The message never contains key material.
 
 **Components**: `sheetReader.js` (token cache, Sheet cache, row mapping). No dependencies beyond Node.

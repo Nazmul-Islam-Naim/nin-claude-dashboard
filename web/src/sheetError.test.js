@@ -6,6 +6,7 @@ describe('sheetErrorText', () => {
     expect(sheetErrorText('no key path configured')).toMatch(/Select Google Key File/)
     expect(sheetErrorText('key file missing or unreadable')).toMatch(/not found/)
     expect(sheetErrorText('Sheets request failed (HTTP 403)')).toMatch(/not shared/)
+    expect(sheetErrorText('no tab with id and status columns')).toBe('Sheet has no tab with id and status columns.')
     expect(sheetErrorText('network or parse error')).toBe('Could not read Sheet')
     expect(sheetErrorText()).toBe('Could not read Sheet')
   })

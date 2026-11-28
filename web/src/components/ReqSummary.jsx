@@ -6,6 +6,7 @@ import { progress } from '../lib.js'
 export function sheetErrorText(error = '') {
   if (error === 'no key path configured') return 'No Google key set. In VS Code run "Claude Dashboard: Select Google Key File".'
   if (error === 'key file missing or unreadable') return 'Google key file not found. Select it again.'
+  if (error === 'no tab with id and status columns') return 'Sheet has no tab with id and status columns.'
   if (/HTTP (403|404)/.test(error)) return 'Sheet is not shared with the service account (Viewer access).'
   return 'Could not read Sheet'
 }

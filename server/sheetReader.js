@@ -29,13 +29,34 @@ async function getToken(keyPath, now) {
   return j.access_token;
 }
 
+const isReqHeader = (keys) => keys.includes('id') && keys.includes('status');
+
 async function fetchRows(id, keyPath, now) {
   if (!keyPath) throw new ReadError('no key path configured');
   const token = await getToken(keyPath, now);
-  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/A:G`, { headers: { authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new ReadError(`Sheets request failed (HTTP ${res.status})`);
-  const [header = [], ...data] = (await res.json()).values || [];
-  const keys = header.map((h) => String(h).trim().toLowerCase());
+  const get = async (q) => {
+    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${id}${q}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new ReadError(`Sheets request failed (HTTP ${res.status})`);
+    return res.json();
+  };
+  const read = async (range) => {
+    const [header = [], ...data] = (await get(`/values/${encodeURIComponent(range)}`)).values || [];
+    return { keys: header.map((h) => String(h).trim().toLowerCase()), data };
+  };
+  // The first tab is the usual place; otherwise look for the tab that holds the requirements
+  // (a tab named "Requirements" first), e.g. when the first tab is project notes.
+  let tab = await read('A:Z');
+  if (!isReqHeader(tab.keys)) {
+    const titles = ((await get('?fields=sheets.properties.title')).sheets || []).map((s) => String(s.properties?.title ?? '')).slice(1);
+    titles.sort((a, b) => (b.trim().toLowerCase() === 'requirements') - (a.trim().toLowerCase() === 'requirements'));
+    tab = null;
+    for (const t of titles) {
+      const found = await read(`'${t.replace(/'/g, "''")}'!A:Z`);
+      if (isReqHeader(found.keys)) { tab = found; break; }
+    }
+    if (!tab) throw new ReadError('no tab with id and status columns');
+  }
+  const { keys, data } = tab;
   return data
     .filter((r) => r.some((c) => String(c).trim() !== ''))
     .map((r) => Object.fromEntries(FIELDS.map((f) => [f, String(r[keys.indexOf(f)] ?? '')])));
