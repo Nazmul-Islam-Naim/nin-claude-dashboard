@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const norm = (p) =>
+export const norm = (p) =>
   p.replace(/\\/g, '/').replace(/\/+$/, '').replace(/^([A-Za-z]):/, (_, d) => d.toLowerCase() + ':');
 
 function* walk(dir) {

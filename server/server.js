@@ -9,16 +9,18 @@ import { readSpecs } from './specReader.js';
 import { aggregate, feed, pipeline } from './aggregate.js';
 import { readInsights } from './insightsReader.js';
 import { openProject } from './openProject.js';
-import { createRunManager } from './runManager.js';
+import { createRunManager, dataDir } from './runManager.js';
+import { rememberProjects } from './projectRegistry.js';
 import { listPlugins, setPlugin } from './pluginsReader.js';
 import { authMiddleware, defaultIsLocal } from './auth.js';
 
-export function createApp({ root = process.env.CLAUDE_PROJECTS_DIR || path.join(os.homedir(), '.claude', 'projects'), read = readRequirements, readSpec = readSpecs, spawner, now = undefined, isLocal = defaultIsLocal, token = process.env.DASHBOARD_TOKEN, runs = createRunManager({ spawner }), claudeHome: home = undefined } = {}) {
+export function createApp({ root: rootArg, registry = rootArg === undefined ? path.join(dataDir(), 'projects.json') : null, read = readRequirements, readSpec = readSpecs, spawner, now = undefined, isLocal = defaultIsLocal, token = process.env.DASHBOARD_TOKEN, runs = createRunManager({ spawner }), claudeHome: home = undefined } = {}) {
+  const root = rootArg ?? (process.env.CLAUDE_PROJECTS_DIR || path.join(os.homedir(), '.claude', 'projects'));
   const app = express();
   app.use(authMiddleware({ token, isLocal }));
   let cached = { at: 0, scan: null };
   const scan = () => {
-    if (Date.now() - cached.at > 2000) cached = { at: Date.now(), scan: scanSessions({ root }) };
+    if (Date.now() - cached.at > 2000) { const s = scanSessions({ root }); cached = { at: Date.now(), scan: registry ? rememberProjects(s, { file: registry, root }) : s }; }
     return cached.scan;
   };
   const full = async () => {
