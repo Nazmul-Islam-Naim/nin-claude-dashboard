@@ -35,3 +35,7 @@
 
 - Projects stay listed after Claude Code deletes their old transcripts (30-day cleanup); projects already emptied are recovered from their folder name.
 - GitHub (or GitLab/Bitbucket) button on each project card and detail page, taken from the git remote.
+
+## 0.3.4
+
+- Subagent worktrees (`.claude/worktrees/agent-*`) no longer show as separate projects; their sessions count under the parent project.
