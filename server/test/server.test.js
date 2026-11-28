@@ -25,3 +25,23 @@ test('smoke: three endpoints 200, bound to 127.0.0.1', async () => {
     server.close();
   }
 });
+
+test('/api/projects carries the git remote as repoUrl', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-'));
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'proj-'));
+  fs.mkdirSync(path.join(proj, '.git'));
+  fs.writeFileSync(path.join(proj, '.git', 'config'), '[remote "origin"]\n\turl = git@github.com:Me/demo.git\n');
+  fs.mkdirSync(path.join(root, 'p'));
+  fs.writeFileSync(path.join(root, 'p', 'a.jsonl'), JSON.stringify({ cwd: proj, sessionId: 'a', timestamp: new Date().toISOString() }));
+  fs.writeFileSync(path.join(root, 'p', 'b.jsonl'), JSON.stringify({ cwd: '/w/nogit', sessionId: 'b', timestamp: new Date().toISOString() }));
+  const server = createApp({ root, read: async () => ({ status: 'no-sheet', rows: [] }) }).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  try {
+    const j = await (await fetch(`http://127.0.0.1:${server.address().port}/api/projects`)).json();
+    const by = Object.fromEntries(j.projects.map((p) => [p.path, p]));
+    assert.equal(by[proj].repoUrl, 'https://github.com/Me/demo');
+    assert.equal(by['/w/nogit'].repoUrl, null);
+  } finally {
+    server.close();
+  }
+});

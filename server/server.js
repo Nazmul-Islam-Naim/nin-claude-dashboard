@@ -11,6 +11,7 @@ import { readInsights } from './insightsReader.js';
 import { openProject } from './openProject.js';
 import { createRunManager, dataDir } from './runManager.js';
 import { rememberProjects } from './projectRegistry.js';
+import { repoUrl } from './gitReader.js';
 import { listPlugins, setPlugin } from './pluginsReader.js';
 import { authMiddleware, defaultIsLocal } from './auth.js';
 
@@ -33,7 +34,7 @@ export function createApp({ root: rootArg, registry = rootArg === undefined ? pa
   };
   app.get('/api/projects', wrap(async (req) => {
     const d = await full(), local = isLocal(req);
-    return { ...d, projects: d.projects.map((p) => { const services = local ? runs.services(p.path) : []; return { ...p, run: services.map((x) => x.key), services }; }), canOpen: local };
+    return { ...d, projects: d.projects.map((p) => { const services = local ? runs.services(p.path) : []; return { ...p, repoUrl: repoUrl(p.path), run: services.map((x) => x.key), services }; }), canOpen: local };
   }));
   const lastOpen = new Map();
   const guard = (req, res, next) => {

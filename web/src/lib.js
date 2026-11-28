@@ -7,6 +7,12 @@ export const projectHref = (name) => `#/projects/${encodeURIComponent(name)}`
 export const safeSheetUrl = (url) =>
   typeof url === 'string' && url.startsWith('https://docs.google.com/spreadsheets/') ? url : null
 
+export const safeRepoUrl = (url) =>
+  typeof url === 'string' && /^https:\/\/[a-z0-9.-]+\/[^\s]+$/i.test(url) ? url : null
+
+const REPO_HOSTS = { 'github.com': 'GitHub', 'gitlab.com': 'GitLab', 'bitbucket.org': 'Bitbucket' }
+export const repoLabel = (url) => REPO_HOSTS[new URL(url).hostname] || 'Repository'
+
 export function progress(req) {
   const c = req?.counts ?? {}
   const total = Object.values(c).reduce((s, n) => s + (n || 0), 0) - (c.Rejected || 0)

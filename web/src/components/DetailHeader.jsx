@@ -1,9 +1,10 @@
 import { ActiveBadge } from './Badge.jsx'
 import OpenButton from './OpenButton.jsx'
-import { relTime, safeSheetUrl } from '../lib.js'
+import { relTime, repoLabel, safeRepoUrl, safeSheetUrl } from '../lib.js'
 
 export default function DetailHeader({ p, canOpen }) {
   const sheet = safeSheetUrl(p.requirements?.sheetUrl)
+  const repo = safeRepoUrl(p.repoUrl)
   return (
     <header className="rounded-card border border-line bg-panel p-4 shadow-card sm:p-6">
       <a href="#/projects" className="text-sm text-primary">← Projects</a>
@@ -18,6 +19,12 @@ export default function DetailHeader({ p, canOpen }) {
             <a href={sheet} target="_blank" rel="noopener noreferrer"
               className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm font-medium text-primary hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               Google Sheet ↗
+            </a>
+          )}
+          {repo && (
+            <a href={repo} target="_blank" rel="noopener noreferrer"
+              className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm font-medium text-primary hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              {repoLabel(repo)} ↗
             </a>
           )}
           {canOpen === true && <OpenButton project={p.name} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barWidth, fmtPercent, fmtTokens, insightsUrl, feedUrl, filterProjects, findProject, isActive, pipelineUrl, progress, recentSessions, safeSheetUrl, unreadableCount } from './lib.js'
+import { barWidth, fmtPercent, fmtTokens, insightsUrl, feedUrl, filterProjects, findProject, isActive, pipelineUrl, progress, recentSessions, repoLabel, safeRepoUrl, safeSheetUrl, unreadableCount } from './lib.js'
 
 describe('lib', () => {
   it('progress = Built / (all - Rejected)', () => {
@@ -35,6 +35,16 @@ describe('lib', () => {
     expect(safeSheetUrl('javascript:alert(1)')).toBeNull()
     expect(safeSheetUrl('https://evil.example.com/spreadsheets/')).toBeNull()
     expect(safeSheetUrl(undefined)).toBeNull()
+  })
+  it('safeRepoUrl allows only https URLs; repoLabel names the host', () => {
+    expect(safeRepoUrl('https://github.com/Me/app')).toBe('https://github.com/Me/app')
+    expect(safeRepoUrl('javascript:alert(1)')).toBeNull()
+    expect(safeRepoUrl('http://github.com/Me/app')).toBeNull()
+    expect(safeRepoUrl(null)).toBeNull()
+    expect(repoLabel('https://github.com/Me/app')).toBe('GitHub')
+    expect(repoLabel('https://gitlab.com/g/app')).toBe('GitLab')
+    expect(repoLabel('https://bitbucket.org/t/app')).toBe('Bitbucket')
+    expect(repoLabel('https://git.example.com/a/b')).toBe('Repository')
   })
   it('findProject and recentSessions (sorted, capped at 50)', () => {
     expect(findProject({ projects: [{ name: 'a' }, { name: 'b' }] }, 'b')).toEqual({ name: 'b' })
