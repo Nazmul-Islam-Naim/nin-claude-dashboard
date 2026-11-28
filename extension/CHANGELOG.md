@@ -39,3 +39,7 @@
 ## 0.3.4
 
 - Subagent worktrees (`.claude/worktrees/agent-*`) no longer show as separate projects; their sessions count under the parent project.
+
+## 0.3.5
+
+- Fix: requirements are read from the Sheet tab that has `id` and `status` columns (a tab named Requirements first), not always the first tab. A Sheet whose first tab is project notes no longer shows "No requirements".
